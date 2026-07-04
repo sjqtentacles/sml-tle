@@ -48,5 +48,28 @@ struct
     val () = section "checkRaises on bad TLE"
     val () = checkRaises "parse bad TLE raises" (fn () => Tle.parse ("bad", "bad"))
 
+    (* ---- cross-compiler integer-overflow guard --------------------------- *)
+    (* Int.fromString raises Overflow past 2^31 on MLton (32-bit int) but not on
+       Poly/ML (63-bit int): a crash AND a byte-identical divergence. An
+       oversized numeric field must raise the documented TLE exception, never
+       Overflow; a normal field is unaffected. *)
+    val () = section "overflow guard: oversized int field raises TLE, not Overflow"
+    (* Classify the outcome so we can assert "documented TLE, never Overflow". *)
+    fun outcome thunk =
+      (thunk (); "ok")
+      handle Overflow => "overflow"
+           | Tle.TLE _ => "tle"
+           | _ => "other"
+    (* 2^31 (2147483648) — the boundary that overflows 32-bit int. *)
+    val () = checkString "getInt \"2147483648\" raises TLE, not Overflow"
+               ("tle", outcome (fn () => Tle.getInt "2147483648"))
+    (* 12-digit value — well past 2^31. *)
+    val () = checkString "getInt \"999999999999\" raises TLE, not Overflow"
+               ("tle", outcome (fn () => Tle.getInt "999999999999"))
+    (* Leading/trailing spaces are trimmed as before. *)
+    val () = checkInt "getInt \"  25544 \" parses normally" (25544, Tle.getInt "  25544 ")
+    (* In-range boundary still parses. *)
+    val () = checkInt "getInt \"2147483647\" parses (in range)" (2147483647, Tle.getInt "2147483647")
+
   in Harness.run () end
 end

@@ -22,6 +22,11 @@ sig
   (* Validate a TLE line's checksum *)
   val validLine : string -> bool
 
+  (* Parse a (whitespace-trimmed) integer TLE field. Raises TLE when the field
+     is not a valid integer or is out of the supported 32-bit range (so a large
+     untrusted value never raises Overflow — see the note in the README). *)
+  val getInt    : string -> int
+
   (* Parse a pair of TLE lines (line1, line2) into elements.
      Raises TLE if checksum invalid or format wrong. *)
   val parse : string * string -> elements

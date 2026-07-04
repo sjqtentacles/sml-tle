@@ -46,9 +46,15 @@ struct
       SOME x => x
     | NONE   => raise TLE ("cannot parse real: '" ^ s ^ "'")
 
+  (* Parse via IntInf and bound to 32-bit so a large untrusted field never
+     raises Overflow (Int.fromString does past 2^31 on 32-bit MLton, but not on
+     63-bit Poly/ML — a crash and a cross-compiler divergence). Out of range is
+     the same documented failure as an unparseable field. *)
   fun getInt s =
-    case Int.fromString (trimStr s) of
-      SOME n => n
+    case IntInf.fromString (trimStr s) of
+      SOME n =>
+        if n >= ~2147483648 andalso n <= 2147483647 then IntInf.toInt n
+        else raise TLE ("cannot parse int: '" ^ s ^ "'")
     | NONE   => raise TLE ("cannot parse int: '" ^ s ^ "'")
 
   (* Parse "SNNNNN±E" or " NNNNN±E" -> float with implied "0." before mantissa *)

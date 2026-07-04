@@ -10,6 +10,7 @@ A zero-dependency Standard ML library for parsing and working with Two-Line Elem
 | `type elements` | Record of all parsed TLE fields (satnum, epochYear, epochDay, incl, raan, ecc, argp, meanAnom, meanMotion, bstar, revs) |
 | `checksum s` | Compute TLE checksum (mod-10 digit/dash sum) of first 68 chars of `s` |
 | `validLine s` | True if line is ≥69 chars and checksum matches stored last digit |
+| `getInt s` | Parse a trimmed integer field; raises `TLE` on non-numeric or out-of-32-bit-range input (never `Overflow`) |
 | `parse (l1, l2)` | Parse a TLE line pair; raises `TLE` on invalid checksum or format |
 | `meanAnomalyAt elem t` | Mean anomaly (degrees) at `t` minutes from epoch |
 | `semiMajorAxis elem` | Semi-major axis in km from Kepler's third law |
@@ -28,6 +29,14 @@ val elem  = Tle.parse (line1, line2)
 val sma   = Tle.semiMajorAxis elem  (* ~6798.0 km *)
 val ma30  = Tle.meanAnomalyAt elem 30.0  (* mean anomaly 30 min later *)
 ```
+
+## Cross-compiler notes
+
+Integer fields are parsed with a bounded 32-bit check, so a large untrusted
+value can never raise `Overflow`. This keeps behaviour identical across MLton
+(32-bit `int`) and Poly/ML (63-bit `int`): an out-of-range integer field raises
+the documented `TLE` exception instead. Test output is byte-identical under both
+compilers.
 
 ## Install / Build / Test
 
