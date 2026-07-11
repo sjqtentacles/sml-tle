@@ -44,3 +44,44 @@ compilers.
 $ cd sml-tle
 $ make all-tests
 ```
+
+## Example
+
+`make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
+parses the same ISS (ZARYA) TLE used above and exercises checksum
+validation, field access, and the derived quantities (output is
+byte-identical under MLton and Poly/ML):
+
+```
+=== sml-tle demo ===
+
+-- checksum + line validation --
+  checksum line1  = 7
+  validLine line1 = true
+  validLine line2 = true
+  validLine (corrupted checksum) = false
+
+-- getInt --
+  getInt "  42"  = 42
+  getInt "bad" raises TLE = true
+
+-- parse: ISS (ZARYA), NORAD 25544 --
+  satnum      = 25544
+  epochYear   = 21
+  epochDay    = 94.52616280
+  incl (deg)  = 51.6435
+  raan (deg)  = 295.2994
+  ecc         = 0.0001972
+  argp (deg)  = 330.2380
+  meanAnom    = 193.7088
+  meanMotion  = 15.48938500
+  bstar       = 0.00006912
+  revs        = 27785
+
+-- derived quantities --
+  semiMajorAxis = 6797.967 km
+  meanAnomalyAt 0 min = 193.7088 deg
+  meanAnomalyAt 30 min = 309.8792 deg
+  meanAnomalyAt 90 min = 182.2200 deg
+  meanAnomalyAt 360 min = 147.7535 deg
+```
