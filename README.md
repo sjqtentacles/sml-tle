@@ -1,5 +1,7 @@
 # sml-tle
 
+[![CI](https://github.com/sjqtentacles/sml-tle/actions/workflows/ci.yml/badge.svg)](https://github.com/sjqtentacles/sml-tle/actions/workflows/ci.yml)
+
 A zero-dependency Standard ML library for parsing and working with Two-Line Element (TLE) sets. Validates checksums, parses orbital elements, and computes derived quantities such as mean anomaly propagation and semi-major axis.
 
 ## API
