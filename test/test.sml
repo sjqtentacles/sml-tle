@@ -105,7 +105,6 @@ struct
     val () = rejects "signed epoch year" (put (line1, 18, "-1"), line2)
     val () = rejects "junk in epoch day" (put (line1, 20, "094.5261628x"), line2)
     val () = rejects "letters in B*" (put (line1, 53, " abcde-4"), line2)
-    val () = rejects "blank B*" (put (line1, 53, "        "), line2)
     val () = rejects "B* without exponent sign" (put (line1, 53, " 69116 4"), line2)
     val () = rejects "B* with a decimal point" (put (line1, 53, " 0.691-4"), line2)
 
@@ -116,6 +115,11 @@ struct
     val () = close "B* positive exponent" 12.345 (bstar "+12345+2") 1e~12
     val () = close "B* large exponent" 12345.0e4 (bstar " 12345+9") 1e~6
     val () = close "B* zero" 0.0 (bstar " 00000-0") 0.0
+    val () = close "B* zero, plus exponent" 0.0 (bstar " 00000+0") 0.0
+    val () = close "B* zero without exponent sign" 0.0 (bstar " 00000 0") 0.0
+    val () = close "B* zero without exponent" 0.0 (bstar " 00000  ") 0.0
+    val () = close "blank B* is zero" 0.0 (bstar "        ") 0.0
+    val () = rejects "zero B* with junk" (put (line1, 53, " 00000x0"), line2)
     val () = close "leading spaces and no integer digits" 0.5
                (#incl (Tle.parse (line1, put (line2, 8, "      .5")))) 1e~12
 
@@ -125,6 +129,7 @@ struct
     val () = checkString "getInt \"-\"" ("tle", outcome (fn () => Tle.getInt "-"))
     val () = checkInt "getInt \" -12\"" (~12, Tle.getInt " -12")
     val () = checkInt "getInt \"+12\"" (12, Tle.getInt "+12")
+    val () = checkInt "getInt trims tabs and line ends" (12, Tle.getInt "\t12\r\n")
 
     val () = section "meanAnomalyAt range"
     val far = Tle.meanAnomalyAt elem 2.0e11   (* 2.15e9 revolutions *)

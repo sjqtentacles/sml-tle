@@ -30,7 +30,7 @@ sig
   (* Parse a pair of TLE lines (line1, line2) into elements.
      Raises TLE if a checksum is invalid, line 1 does not start with '1' or
      line 2 with '2', the two catalog numbers differ, or any field is not
-     entirely in its fixed-column format. *)
+     entirely in its fixed-column format. A blank B* field reads as 0.0. *)
   val parse : string * string -> elements
 
   (* Mean anomaly in degrees at time offset (minutes from epoch) *)

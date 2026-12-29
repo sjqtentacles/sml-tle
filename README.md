@@ -13,7 +13,7 @@ A zero-dependency Standard ML library for parsing and working with Two-Line Elem
 | `checksum s` | Compute TLE checksum (mod-10 digit/dash sum) of first 68 chars of `s` |
 | `validLine s` | True if line is ≥69 chars and checksum matches stored last digit |
 | `getInt s` | Parse a trimmed integer field; raises `TLE` on anything but an optional `+`/`-` and digits, or on out-of-32-bit-range input (never `Overflow`) |
-| `parse (l1, l2)` | Parse a TLE line pair; raises `TLE` on an invalid checksum, a wrong line number, differing catalog numbers, or a malformed field |
+| `parse (l1, l2)` | Parse a TLE line pair; raises `TLE` on an invalid checksum, a wrong line number, differing catalog numbers, or a malformed field (a blank B* reads as 0.0) |
 | `meanAnomalyAt elem t` | Mean anomaly (degrees) at `t` minutes from epoch |
 | `semiMajorAxis elem` | Semi-major axis in km from Kepler's third law |
 

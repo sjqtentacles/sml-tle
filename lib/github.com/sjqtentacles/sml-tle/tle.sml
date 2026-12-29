@@ -35,8 +35,8 @@ struct
 
   fun trimStr s =
     let val n = String.size s
-        fun ltrim i = if i < n andalso String.sub(s,i) = #" " then ltrim (i+1) else i
-        fun rtrim i = if i > 0 andalso String.sub(s,i-1) = #" " then rtrim (i-1) else i
+        fun ltrim i = if i < n andalso Char.isSpace (String.sub(s,i)) then ltrim (i+1) else i
+        fun rtrim i = if i > 0 andalso Char.isSpace (String.sub(s,i-1)) then rtrim (i-1) else i
         val l = ltrim 0
         val r = rtrim n
     in if l >= r then "" else String.substring(s, l, r - l) end
@@ -96,18 +96,25 @@ struct
 
   (* Parse "SNNNNN±E" (S a sign or a space): 0.NNNNN * 10^±E. Computed as one
      operation on an integer and an exact power of ten, so the result is
-     correctly rounded. *)
+     correctly rounded. Published sets also leave the whole field blank, or
+     write zero without a full exponent (" 00000 0"): both mean 0.0. *)
   fun parseDecimalField s =
     let val sign = String.sub (s, 0)
         val expSign = String.sub (s, 6)
         val digits = String.substring (s, 1, 5)
         val expDigit = String.sub (s, 7)
+        val isZero =
+          trimStr s = ""
+          orelse (Char.contains " +-" sign andalso digits = "00000"
+                  andalso Char.contains " +-" expSign
+                  andalso (expDigit = #" " orelse Char.isDigit expDigit))
         val ok = (sign = #" " orelse sign = #"+" orelse sign = #"-")
                  andalso allDigits digits
                  andalso (expSign = #"+" orelse expSign = #"-")
                  andalso Char.isDigit expDigit
     in
-      if not ok then raise TLE ("bad decimal field: '" ^ s ^ "'")
+      if isZero then 0.0
+      else if not ok then raise TLE ("bad decimal field: '" ^ s ^ "'")
       else
         let val mant = Real.fromInt (getInt digits)
             val e = Char.ord expDigit - Char.ord #"0"
