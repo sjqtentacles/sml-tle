@@ -71,5 +71,73 @@ struct
     (* In-range boundary still parses. *)
     val () = checkInt "getInt \"2147483647\" parses (in range)" (2147483647, Tle.getInt "2147483647")
 
+    (* ---- line identity --------------------------------------------------- *)
+    fun parsed (a, b) () = Tle.parse (a, b)
+    (* Overwrite the columns from `at` with `text` and repair the check digit,
+       so only the field check can reject the line. *)
+    fun put (s, at, text) =
+      let val s' = String.substring (s, 0, at) ^ text
+                   ^ String.substring (s, at + String.size text, 68 - at - String.size text)
+      in s' ^ Int.toString (Tle.checksum s') end
+    fun rejects name pair = checkString name ("tle", outcome (parsed pair))
+
+    val () = section "line numbers and catalog numbers"
+    val () = checkString "patched lines are otherwise valid"
+               ("ok", outcome (parsed (put (line1, 0, "1"), put (line2, 0, "2"))))
+    val () = rejects "swapped lines" (line2, line1)
+    val () = rejects "line 1 twice" (line1, line1)
+    val () = rejects "line 2 twice" (line2, line2)
+    val () = rejects "catalog numbers differ" (line1, put (line2, 2, "99999"))
+    val () = checkString "space-padded catalog number matches zero-padded"
+               ("ok", outcome (parsed (put (line1, 2, "00005"), put (line2, 2, "    5"))))
+
+    val () = section "whole-field numeric checks"
+    val () = rejects "junk inside inclination"
+               (line1, "2 25544  51.6x35 295.2994 0001972 330.2380 193.7088 15.48938500277858")
+    val () = rejects "exponent in inclination" (line1, put (line2, 8, "  5.1e02"))
+    val () = rejects "two decimal points" (line1, put (line2, 8, " 51.6.35"))
+    val () = rejects "space inside a number" (line1, put (line2, 8, " 51.6 35"))
+    val () = rejects "blank inclination" (line1, put (line2, 8, "        "))
+    val () = rejects "lone decimal point" (line1, put (line2, 8, "       ."))
+    val () = rejects "blank eccentricity" (line1, put (line2, 26, "       "))
+    val () = rejects "short eccentricity" (line1, put (line2, 26, " 001972"))
+    val () = rejects "junk in revolution number" (line1, put (line2, 63, "2778x"))
+    val () = rejects "signed epoch year" (put (line1, 18, "-1"), line2)
+    val () = rejects "junk in epoch day" (put (line1, 20, "094.5261628x"), line2)
+    val () = rejects "letters in B*" (put (line1, 53, " abcde-4"), line2)
+    val () = rejects "blank B*" (put (line1, 53, "        "), line2)
+    val () = rejects "B* without exponent sign" (put (line1, 53, " 69116 4"), line2)
+    val () = rejects "B* with a decimal point" (put (line1, 53, " 0.691-4"), line2)
+
+    fun bstar text = #bstar (Tle.parse (put (line1, 53, text), line2))
+    val () = check "B* 69116-4 is exactly 6.9116e-5"
+               (Real.== (6.9116e~5, bstar " 69116-4"))
+    val () = close "B* negative" ~0.012345 (bstar "-12345-1") 1e~15
+    val () = close "B* positive exponent" 12.345 (bstar "+12345+2") 1e~12
+    val () = close "B* large exponent" 12345.0e4 (bstar " 12345+9") 1e~6
+    val () = close "B* zero" 0.0 (bstar " 00000-0") 0.0
+    val () = close "leading spaces and no integer digits" 0.5
+               (#incl (Tle.parse (line1, put (line2, 8, "      .5")))) 1e~12
+
+    val () = checkString "getInt \"12abc\"" ("tle", outcome (fn () => Tle.getInt "12abc"))
+    val () = checkString "getInt \"1 2\"" ("tle", outcome (fn () => Tle.getInt "1 2"))
+    val () = checkString "getInt \"\"" ("tle", outcome (fn () => Tle.getInt ""))
+    val () = checkString "getInt \"-\"" ("tle", outcome (fn () => Tle.getInt "-"))
+    val () = checkInt "getInt \" -12\"" (~12, Tle.getInt " -12")
+    val () = checkInt "getInt \"+12\"" (12, Tle.getInt "+12")
+
+    val () = section "meanAnomalyAt range"
+    val far = Tle.meanAnomalyAt elem 2.0e11   (* 2.15e9 revolutions *)
+    val () = check "more than 2^31 revolutions" (far >= 0.0 andalso far < 360.0)
+    val slow : Tle.elements =
+      { satnum = 1, epochYear = 0, epochDay = 1.0, incl = 0.0, raan = 0.0,
+        ecc = 0.0, argp = 0.0, meanAnom = 0.0, meanMotion = 1.0, bstar = 0.0,
+        revs = 0 }
+    val () = close "tiny negative angle is 0, not 360" 0.0
+               (Tle.meanAnomalyAt slow ~1.0e~20) 0.0
+    val () = close "a quarter day before epoch" 270.0
+               (Tle.meanAnomalyAt slow ~360.0) 1e~9
+    val () = close "a whole revolution" 0.0 (Tle.meanAnomalyAt slow 1440.0) 1e~9
+
   in Harness.run () end
 end

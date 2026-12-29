@@ -23,12 +23,14 @@ sig
   val validLine : string -> bool
 
   (* Parse a (whitespace-trimmed) integer TLE field. Raises TLE when the field
-     is not a valid integer or is out of the supported 32-bit range (so a large
+     is not an optional +/- sign followed only by digits, or is out of the supported 32-bit range (so a large
      untrusted value never raises Overflow — see the note in the README). *)
   val getInt    : string -> int
 
   (* Parse a pair of TLE lines (line1, line2) into elements.
-     Raises TLE if checksum invalid or format wrong. *)
+     Raises TLE if a checksum is invalid, line 1 does not start with '1' or
+     line 2 with '2', the two catalog numbers differ, or any field is not
+     entirely in its fixed-column format. *)
   val parse : string * string -> elements
 
   (* Mean anomaly in degrees at time offset (minutes from epoch) *)
