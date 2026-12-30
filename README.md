@@ -12,15 +12,15 @@ A zero-dependency Standard ML library for parsing and working with Two-Line Elem
 | `type elements` | Record of all parsed TLE fields (satnum, epochYear, epochDay, incl, raan, ecc, argp, meanAnom, meanMotion, bstar, revs) |
 | `checksum s` | Compute TLE checksum (mod-10 digit/dash sum) of first 68 chars of `s` |
 | `validLine s` | True if line is ≥69 chars and checksum matches stored last digit |
-| `getInt s` | Parse a trimmed integer field; raises `TLE` on non-numeric or out-of-32-bit-range input (never `Overflow`) |
-| `parse (l1, l2)` | Parse a TLE line pair; raises `TLE` on invalid checksum or format |
+| `getInt s` | Parse a trimmed integer field; raises `TLE` on anything but an optional `+`/`-` and digits, or on out-of-32-bit-range input (never `Overflow`) |
+| `parse (l1, l2)` | Parse a TLE line pair; raises `TLE` on an invalid checksum, a wrong line number, differing catalog numbers, or a malformed field (a blank B* reads as 0.0) |
 | `meanAnomalyAt elem t` | Mean anomaly (degrees) at `t` minutes from epoch |
 | `semiMajorAxis elem` | Semi-major axis in km from Kepler's third law |
 
 ## TLE Field Positions (0-based)
 
 Line 1: satnum 2-6, epochYear 18-19, epochDay 20-31, bstar 53-60.  
-Line 2: incl 8-15, raan 17-24, ecc 26-32 (implicit "0." prefix), argp 34-41, meanAnom 43-50, meanMotion 52-62, revs 63-67.
+Line 2: satnum 2-6 (must match line 1), incl 8-15, raan 17-24, ecc 26-32 (implicit "0." prefix), argp 34-41, meanAnom 43-50, meanMotion 52-62, revs 63-67.
 
 ## Worked Example
 
